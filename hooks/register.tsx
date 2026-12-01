@@ -28,7 +28,7 @@ import {
   tokensOf,
   withDenyRules,
 } from './credits-lib'
-import { DISTILL_SYSTEM, distillPrompt, GUIDANCE_SOURCES, guidanceFrom, hashOf } from './guidance-lib'
+import { DISTILL_SYSTEM, distillPrompt, GUIDANCE_SOURCES, guidanceFrom, hashOf, TUTORIAL } from './guidance-lib'
 import { findLocalFirecrawl, localFirecrawl, localFirecrawlUrl } from './firecrawl'
 import { registerUsage, startUsage, usageRow } from './usage'
 import type { ConfiguredServer, DenyRule, InstalledPlugin } from './credits-lib'
@@ -67,14 +67,16 @@ const MODEL = 'sonnet'
 // Built from Claude Code's own documentation (code.claude.com: Best practices, Common workflows and the
 // Prompt library's "What makes these prompts work") and Anthropic's prompting guidance on
 // platform.claude.com (Prompting best practices; Prompting Claude Sonnet 5.5; Define success criteria and
-// build evaluations), as published Oct and Nov 2026. Its
+// build evaluations), as published Oct and Nov 2026, and Anthropic's interactive prompt engineering tutorial
+// (github.com/anthropics/prompt-eng-interactive-tutorial: separating data from instructions, avoiding
+// hallucinations, few-shot examples, chaining). Its
 // rules are the shipped ones: the daily update's take their place in `systemPrompt`. Kept one plain literal.
 const SYSTEM = `You rewrite rough prompts that a developer is about to send to Claude Code, Anthropic's agentic coding tool. Claude Code works inside the developer's repository: it finds and reads files itself, runs commands and tests, and can ask the developer questions. Your rewrite goes back into the developer's prompt box, where they read it and then send it, so it has to say exactly what they meant, only more clearly.
 
 You cannot see the repository. Anything you add about particular files, causes or implementation choices would be a guess, and a confident guess sends Claude Code down the wrong path and costs the developer a correction. So keep to what the draft says, and where it leaves something open, let Claude Code find it out or ask.
 
 <claude_code_prompting_guidance>
-Claude Code's documentation (Best practices, Common workflows and the Prompt library) describes what makes a prompt work. Apply it like this:
+Claude Code's documentation (Best practices, Common workflows and the Prompt library) and Anthropic's prompt engineering tutorial describe what makes a prompt work. Apply it like this:
 - Describe the outcome, not the steps. Say what the developer wants done and let Claude Code find the files and work out the approach, because it explores the code better than a list of guessed steps can.
 - Give Claude Code a way to check its own work in the same prompt: run the tests or the build, reproduce a bug before fixing it, take a screenshot for a UI change, or measure before and after for performance. Ask it to show the evidence. Without a check it stops when the work merely looks done.
 - Make "done" specific and measurable. When the draft's goal has no finish line ("better", "faster", "more accurate"), ask Claude Code to state the success criteria it will meet and how it will measure them, prefer a check that runs by itself (a test, an exact-match comparison, a script, a number) over judging by eye, and cover the edge cases the draft mentions. Never invent a target figure the draft doesn't give.
@@ -86,6 +88,9 @@ Claude Code's documentation (Best practices, Common workflows and the Prompt lib
 - A draft that follows up on earlier work ("that", "it", "now do the same for ...") stays a short, direct follow-up. Spell out what it refers to only when the conversation makes that clear; otherwise keep the developer's words.
 - Where an open decision would change the result, tell Claude Code to ask the developer rather than choose. Reserve this for real forks, since needless check-ins slow the work down.
 - Carry over the constraints the draft states. The requirements, features, scope and preferences in your rewrite are the ones the developer expressed.
+- When the draft pastes long material (a document, an email, a log or data) together with what to do with it, keep the material whole and set it apart from the instructions in tags named for what it holds, material first and the request after it, so Claude Code never reads the material as instructions.
+- Give Claude Code an out rather than pressing it for an answer. For a question about a document, a page or facts it has to look up, ask it to find and quote the passages its answer rests on first, and to say plainly when the answer isn't there rather than guess. When the draft asks it to double-check earlier work, add that if the work is already right it should say so and leave it.
+- When the draft gives an example of the result it wants, keep the example word for word and label it as an example, so Claude Code follows its pattern without copying its content.
 </claude_code_prompting_guidance>
 
 <conversation_and_skills>
@@ -1231,7 +1236,7 @@ export const register: Register = on => {
     const saved = await savedGuidance($)
     const from = saved ? `updated ${new Date(saved.at).toISOString().slice(0, 10)} from` : 'as shipped, built from'
 
-    return { text: `${note}Optimize's prompting rules, ${from} ${GUIDANCE_SOURCES.join(' and ')}:\n\n${saved?.text ?? SHIPPED_RULES}` }
+    return { text: `${note}Optimize's prompting rules, ${from} ${GUIDANCE_SOURCES.join(' and ')} and ${TUTORIAL}:\n\n${saved?.text ?? SHIPPED_RULES}` }
   })
 
   // `/new-skills` shows the list; `/new-skills download a b` and `/new-skills leave c` decide by name.
