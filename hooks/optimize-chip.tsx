@@ -1,14 +1,16 @@
 import type { ClientModule } from 'claude-code'
 
-type Props = { isBusy: boolean }
+type Props = { isBusy: boolean; tick: number }
 
-// Deep, dark rainbow: red, orange, gold, green, teal, blue, indigo, violet.
-const DARK_RAINBOW = ['#9B1B30', '#B5470F', '#9A7D0A', '#1E7B34', '#0E6655', '#1A4F8B', '#4A235A', '#7D3C98']
-// A white chip with a thin light-grey rounded border, as the desktop draws the buttons beside the prompt box.
-const CHIP = '#FFFFFF'
-const CHIP_BORDER = '#D3D1CB'
+// Dark shades the chip's pattern drifts through; the word stays one bright colour so it stands out (Tyler, 2026-12-26).
+const DARK = ['#3B0D18', '#3D1F08', '#33300A', '#0F3319', '#0A2E2A', '#0D2444', '#241238', '#34173F']
+const CHIP = '#0B0F14'
+const WORD = '#FFD75F'
+const MARKS = ['░', '▒', '▚', '▞', '▓', '╱', '╲', '·']
+// A different mark and shade for each cell on every redraw.
+const cell = (tick: number, i: number) => ({ mark: MARKS[(tick * 3 + i * 5) % MARKS.length]!, shade: DARK[(tick * 5 + i * 3) % DARK.length]! })
 
-// A clickable "Optimize" label, one dark rainbow colour per letter; a click (or Return once focused) posts a press.
+// A clickable "Optimize" label, bright on a dark shifting pattern; a click (or Return once focused) posts a press.
 const OptimizeButton: ClientModule<Props> = (props, surface) => {
   const { Box, Text } = surface.elements
 
@@ -21,13 +23,16 @@ const OptimizeButton: ClientModule<Props> = (props, surface) => {
 
   const label = props.isBusy ? 'Optimizing…' : 'Optimize'
 
+  const edge = (side: number) => [0, 1, 2].map(i => {
+    const { mark, shade } = cell(props.tick, side + i)
+    return <Text color={DARK[(props.tick + side + i + 4) % DARK.length]} backgroundColor={shade}>{mark}</Text>
+  })
+
   return (
-    <Box borderStyle="round" borderColor={CHIP_BORDER} backgroundColor={CHIP} paddingX={1}>
-      {[...label].map((letter, i) => (
-        <Text bold color={DARK_RAINBOW[i % DARK_RAINBOW.length]} backgroundColor={CHIP}>
-          {letter}
-        </Text>
-      ))}
+    <Box borderStyle="round" borderColor={DARK[props.tick % DARK.length]} backgroundColor={CHIP}>
+      {edge(0)}
+      <Text bold color={WORD} backgroundColor={CHIP}>{` ${label} `}</Text>
+      {edge(3)}
     </Box>
   )
 }

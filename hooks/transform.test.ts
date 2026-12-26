@@ -210,14 +210,14 @@ test('compacting keeps what matters and reports the tokens before and after', as
   expect(result).toEqual({ before: 144_000, after: 0 })
 })
 
-test('the Optimize button is a white chip with a light-grey rounded border', async ($, on) => {
+test('the Optimize button is a dark chip with the word bright on a shifting pattern', async ($, on) => {
   mock.clock(on)
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     const chip = await ui.find({ in: 'optimize', type: 'Box' })
-    expect(chip?.props).toMatchObject({ borderStyle: 'round', borderColor: '#D3D1CB', backgroundColor: '#FFFFFF' })
-    expect(chip?.text).toBe('Optimize')
+    expect(chip?.props).toMatchObject({ borderStyle: 'round', backgroundColor: '#0B0F14' })
+    expect(chip?.text).toContain(' Optimize ')
     await ui.unmount()
   }
 })

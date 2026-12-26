@@ -1351,7 +1351,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Box key="band" gap={1}>
-          <Client key="optimize" module="./optimize-chip.tsx" props={{ isBusy: busy }} />
+          <Client key="optimize" module="./optimize-chip.tsx" props={{ isBusy: busy, tick: Math.floor(Date.now() / REDRAW_MS) }} />
           <Client key="cache" module="./cache-meter.tsx" props={gauge} width={columns} />
         </Box>
         {await usageRow($, e)}
